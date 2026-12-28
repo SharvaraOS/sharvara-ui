@@ -1,0 +1,33 @@
+{
+  "name": "sharvara-ui",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Sharvara NAS OS — dashboard web UI. A statically exported Next.js app, served by Caddy.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run check-i18n && next build && node scripts/externalize-inline-scripts.mjs",
+    "typecheck": "tsc --noEmit",
+    "check-nav": "node --experimental-strip-types --no-warnings scripts/check-nav.mjs",
+    "check-i18n": "node --experimental-strip-types --no-warnings scripts/check-i18n.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "lucide-react": "1.26.0",
+    "next": "16.4.6",
+    "qrcode": "^1.5.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "22.10.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "19.0.2",
+    "@types/react-dom": "19.0.2",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.7.2"
+  }
+}
