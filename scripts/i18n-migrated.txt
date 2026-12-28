@@ -79,6 +79,8 @@ components/ReplicationCard.tsx
 components/IsoUpload.tsx
 components/UserManagement.tsx
 components/AccessNetworks.tsx
+components/ApiKeys.tsx
+components/SpindownCard.tsx
 components/FolderPermissions.tsx
 components/CreatePoolCard.tsx
 components/SafetyThresholdsCard.tsx
@@ -141,6 +143,7 @@ components/PluginCatalog.tsx
 components/AccessApplyBanner.tsx
 components/Firewall.tsx
 app/(dashboard)/settings/firewall/page.tsx
+app/(dashboard)/settings/api-keys/page.tsx
 components/SharvaraUpdate.tsx
 components/UpdateDot.tsx
 components/NvidiaSecureBoot.tsx

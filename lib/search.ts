@@ -12,7 +12,7 @@ export type SearchEntry = { label: string; group: string; href: string; keywords
 // language the dashboard is in: somebody who works in English still types "schijf" now and then, and the other way round.
 const KEYWORDS_NL: Record<string, string> = {
   '/': 'dashboard home cpu geheugen ram netwerkverkeer',
-  '/storage/': 'opslag schijven pool smart sync scrub parity pariteit snapraid status quarantaine',
+  '/storage/': 'opslag schijven pool smart sync scrub parity pariteit snapraid status quarantaine slapen spindown stand-by',
   '/storage/#schijven': 'disk schijf toevoegen verwijderen vervangen formatteren datadisk pariteitsdisk pool aanmaken mounten',
   '/storage/#extra': 'extra pool aparte pool ssd raid1 raid0 docker vm opslag',
   '/storage/#cache': 'cache mover ssd schrijfcache verplaatsen nvme',
@@ -33,6 +33,7 @@ const KEYWORDS_NL: Record<string, string> = {
   '/settings/network/': 'ip adres dns gateway dhcp netwerkkaart',
   '/settings/access/': 'toegang certificaat https tls domein clientcertificaat toegestane netwerken admin-kanaal dashboardpoort poort ssh webterminal sessieduur let\'s encrypt',
   '/settings/firewall/': 'firewall poorten regels nfs smb ssh containers luisteren toestaan weigeren beveiliging',
+  '/settings/api-keys/': 'api-sleutels sleutel token script uitlezen monitoring home assistant grafana',
   '/settings/notifications/': 'meldingen notificaties ntfy discord telegram webhook home assistant gotify e-mail mail waarschuwingen',
   '/services/': 'services diensten samba nfs smb systemd herstarten stoppen starten',
   '/shell/': 'terminal shell console opdrachtregel command line ssh bash',
@@ -51,7 +52,7 @@ const KEYWORDS_NL: Record<string, string> = {
 
 const KEYWORDS_EN: Record<string, string> = {
   '/': 'dashboard home overview cpu memory ram network traffic',
-  '/storage/': 'storage disks pool smart sync scrub parity snapraid status quarantine',
+  '/storage/': 'storage disks pool smart sync scrub parity snapraid status quarantine sleep spindown standby',
   '/storage/#schijven': 'disk add remove replace format data disk parity disk create pool mount',
   '/storage/#extra': 'extra pool separate pool ssd raid1 raid0 docker vm storage',
   '/storage/#cache': 'cache mover ssd write cache move nvme',
@@ -72,6 +73,7 @@ const KEYWORDS_EN: Record<string, string> = {
   '/settings/network/': 'ip address dns gateway dhcp network card bridge',
   '/settings/access/': 'access certificate https tls domain client certificate allowed networks admin channel dashboard port ssh web terminal session duration let\'s encrypt',
   '/settings/firewall/': 'firewall ports rules nfs smb ssh containers listening allow deny security',
+  '/settings/api-keys/': 'api keys key token script read monitoring home assistant grafana',
   '/settings/notifications/': 'notifications alerts ntfy discord telegram webhook home assistant gotify email mail warnings',
   '/services/': 'services samba nfs smb systemd restart stop start',
   '/shell/': 'terminal shell console command line ssh bash',

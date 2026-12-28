@@ -481,6 +481,15 @@ export interface ClientCert {
 export interface ClientCertListResponse {
   certs: ClientCert[] | null;
 }
+// A key with which a script reads the state of the NAS. The secret is only in the answer that made it.
+export interface ApiKey {
+  id: string;
+  name: string;
+  created_by: string;
+  created_at: number; // unix seconds
+  expires_at: number; // 0: never
+  last_used_at: number; // 0: never
+}
 export interface ClientCertIssueResponse {
   p12_base64: string;
   password: string;
@@ -2875,3 +2884,16 @@ export interface NvmeofCreateResponse {
 export interface NvmeofEnableResponse { enabled: boolean; notes: string[] | null }
 export interface NvmeofSetResponse { name: string; keys: NvmeofHostKey[] }
 export interface NvmeofOkResponse { deleted: string }
+
+export interface SpindownDisk {
+  serial: string;
+  device: string;
+  model: string;
+  size: number;
+  mounts: string[] | null;
+  /** why it cannot be stopped: sas, ssd, bus, system, apps or serial */
+  reason?: string;
+  wait_minutes: number;
+  asleep: boolean;
+  wakes_24h: number;
+}

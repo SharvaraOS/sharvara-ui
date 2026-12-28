@@ -8,6 +8,8 @@ import {
   ApiError,
   ClientCertIssueResponse,
   ClientCertListResponse,
+  ApiKey,
+  SpindownDisk,
   DiskFormatRequest,
   DiskFormatResponse,
   DockerAction,
@@ -705,6 +707,18 @@ export function revokeClientCert(fingerprint: string): Promise<void> {
     method: 'POST',
   });
 }
+
+export const getSpindown = () => request<{ disks: SpindownDisk[]; waits: number[] }>('/admin/storage/spindown');
+export const setSpindownWait = (serial: string, minutes: number) =>
+  request<{ message: string }>('/admin/storage/spindown', { method: 'POST', body: JSON.stringify({ serial, minutes }) });
+export const sleepDisk = (serial: string) =>
+  request<{ message: string }>('/admin/storage/spindown/sleep', { method: 'POST', body: JSON.stringify({ serial }) });
+
+export const listApiKeys = () => request<{ keys: ApiKey[] }>('/admin/system/api-keys');
+/** days: how long the key works; 0 means it does not expire. */
+export const createApiKey = (name: string, days: number) =>
+  request<{ token: string; key: ApiKey }>('/admin/system/api-keys', { method: 'POST', body: JSON.stringify({ name, days }) });
+export const revokeApiKey = (id: string) => request<{ ok: boolean }>(`/admin/system/api-keys/${encodeURIComponent(id)}/revoke`, { method: 'POST' });
 
 export { ApiError };
 

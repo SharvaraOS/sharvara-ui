@@ -4,6 +4,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SpindownCard } from '@/components/SpindownCard';
 import { FormEvent, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, Database, HardDrive, Layers, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { ConfirmActionPanel } from '@/components/ConfirmActionPanel';
@@ -672,6 +673,7 @@ export function PoolManager({ tab, setTab }: { tab: PoolTab; setTab: (tab: PoolT
                     </ul>
                   </details>
                 )}
+                <SpindownCard />
               </div>
             )}
 

@@ -68,6 +68,7 @@ export const SETTINGS_PAGES: NavPage[] = [
   { href: '/settings/network/', label: L('Network'), adminOnly: true },
   { href: '/settings/access/', label: L('Access'), adminOnly: true },
   { href: '/settings/firewall/', label: L('Firewall'), adminOnly: true },
+  { href: '/settings/api-keys/', label: L('API keys'), adminOnly: true },
   { href: '/settings/notifications/', label: L('Notifications'), adminOnly: true },
 ];
 
