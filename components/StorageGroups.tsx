@@ -23,10 +23,10 @@ function rowsOf(d: DiskStatus, tag?: string): PoolRow[] {
   if (devs.length > 1 && d.members && d.members.length > 0) {
     return devs.map((dev) => {
       const m = d.members?.find((x) => x.device === dev);
-      return { key: `${d.name}-${dev}`, name: dev, tag, health: m?.health, standby: m?.standby, fsBad: d.btrfs_clean === false };
+      return { key: `${d.name}-${dev}`, name: dev, device: dev, tag, health: m?.health, standby: m?.standby, fsBad: d.btrfs_clean === false };
     });
   }
-  return [{ key: d.name, name: d.name === 'boot' || d.role === 'cache' ? (devs[0] ?? d.name) : d.name, tag, size: d.total_bytes, health: d.health, standby: d.standby, fsBad: d.btrfs_clean === false }];
+  return [{ key: d.name, name: d.name === 'boot' || d.role === 'cache' ? (devs[0] ?? d.name) : d.name, device: devs.length > 1 ? undefined : (devs[0] ?? d.device), tag, size: d.total_bytes, health: d.health, standby: d.standby, fsBad: d.btrfs_clean === false }];
 }
 
 function usageOf(ds: DiskStatus[]) {
@@ -106,7 +106,7 @@ export function StorageGroups({ disks, pool }: { disks: DiskStatus[]; pool: Pool
             rows={p.devs.map((dv) => {
               const name = dv.path.replace('/dev/', '');
               const m = disks.find((d) => d.role === 'pool' && d.name === p.name)?.members?.find((x) => x.device === name);
-              return { key: `${p.name}-${dv.devid}`, name: dv.missing ? t('missing') : name, size: dv.size_bytes, missing: dv.missing, health: m?.health, standby: m?.standby };
+              return { key: `${p.name}-${dv.devid}`, name: dv.missing ? t('missing') : name, device: name, size: dv.size_bytes, missing: dv.missing, health: m?.health, standby: m?.standby };
             })}
             href="/storage/#extra"
           />

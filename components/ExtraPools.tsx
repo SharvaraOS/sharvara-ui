@@ -3,6 +3,7 @@
 
 'use client';
 
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { useEffect, useMemo, useState } from 'react';
 import { HardDrive } from 'lucide-react';
 import { ConfirmActionPanel } from '@/components/ConfirmActionPanel';
@@ -324,15 +325,15 @@ function PoolHealth({ pool, members, candidates, onChanged }: { pool: ExtraPoolI
             const name = d.path.replace('/dev/', '');
             const h = byName.get(name);
             return (
-              <tr key={d.devid} className="border-t border-slate-800/60 first:border-t-0">
+              <DiskArea as="tr" key={d.devid} device={d.missing ? '' : d.path} className="border-t border-slate-800/60 first:border-t-0">
                 <td className="py-1 pr-2 font-mono text-slate-400">{`devid ${d.devid}`}</td>
-                <td className="py-1 pr-2 font-mono text-slate-200">{d.missing ? t('missing') : d.path}</td>
+                <td className="py-1 pr-2 font-mono text-slate-200">{d.missing ? t('missing') : <DiskLink device={d.path}>{d.path}</DiskLink>}</td>
                 <td className="py-1 pr-2 text-slate-400">{d.size_bytes > 0 ? formatBytes(d.size_bytes) : ''}</td>
                 <td className="py-1 pr-2">
                   {d.missing ? <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-red-300">{t('Missing')}</span> : h ? (
                     <span className={`rounded-full px-2 py-0.5 ${HEALTH_CLASS[h.health.level]}`} title={h.health.reasons[0]?.message}>
                       {/* i18n-dynamic */}
-                      {t(HEALTH_LABEL[h.health.level])}{h.health.temp_c !== undefined ? ` · ${Math.round(h.health.temp_c)}°C` : ''}{h.standby ? ` · ${t('standby')}` : ''}
+                      {h.standby ? t('asleep') : `${t(HEALTH_LABEL[h.health.level])}${h.health.temp_c !== undefined ? ` · ${Math.round(h.health.temp_c)}°C` : ''}`}
                     </span>
                   ) : null}
                 </td>
@@ -344,7 +345,7 @@ function PoolHealth({ pool, members, candidates, onChanged }: { pool: ExtraPoolI
                     </span>
                   )}
                 </td>
-              </tr>
+              </DiskArea>
             );
           })}
         </tbody>

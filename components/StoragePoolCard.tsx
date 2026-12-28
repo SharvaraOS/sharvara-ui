@@ -7,6 +7,7 @@
 // compact layout for all: name, kind, status, one usage bar, what may fail, and the disks with their SMART state.
 // Per-disk detail (hours, wear, advice) lives in the DiskCard grid below, one click deeper.
 
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { TabLink } from '@/components/TabLink';
 import { HardDrive } from 'lucide-react';
 import { formatBytes, formatPercent } from '@/lib/format';
@@ -35,6 +36,8 @@ export interface PoolRow {
   missing?: boolean;
   health?: DiskHealth;
   standby?: boolean;
+  /** kernel name of the physical disk; the row name opens it */
+  device?: string;
   fsBad?: boolean; // Btrfs reports errors
 }
 
@@ -99,9 +102,15 @@ export function StoragePoolCard({ title, kind, status, mountPoint, usage, note, 
       {rows.length > 0 && (
         <ul className="mt-3 space-y-1 border-t border-slate-800 pt-2 text-xs">
           {rows.map((r) => (
-            <li key={r.key} className="flex flex-wrap items-center justify-between gap-2">
+            <DiskArea as="li" key={r.key} device={r.missing ? '' : r.device} name={r.missing || !r.device ? undefined : r.name} className="-mx-1 flex flex-wrap items-center justify-between gap-2 rounded px-1">
               <span className="font-mono text-slate-300">
-                {r.name}
+                {r.device && !r.missing ? (
+                  <DiskLink device={r.device} name={r.name}>
+                    {r.name}
+                  </DiskLink>
+                ) : (
+                  r.name
+                )}
                 {r.size !== undefined && r.size > 0 && <span className="ml-2 text-slate-500">{formatBytes(r.size)}</span>}
                 {r.tag && <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 font-sans text-[11px] uppercase tracking-wide text-slate-400">{r.tag}</span>}
               </span>
@@ -109,13 +118,13 @@ export function StoragePoolCard({ title, kind, status, mountPoint, usage, note, 
                 {r.missing && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-red-300">{t('Missing')}</span>}
                 {r.fsBad && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-red-300">{t('Btrfs errors')}</span>}
                 {!r.missing && r.health && (
-                  <span className={`rounded-full px-2 py-0.5 ${HEALTH_CLASS[r.health.level]}`} title={r.health.reasons[0]?.message}>
-                    {/* i18n-dynamic */}
-                    {t(HEALTH_LABEL[r.health.level])}{r.health.temp_c !== undefined ? ` · ${Math.round(r.health.temp_c)}°C` : ''}{r.standby ? ` · ${t('standby')}` : ''}
+                  <span className={`rounded-full px-2 py-0.5 ${HEALTH_CLASS[r.standby && r.health.level === 'ok' ? 'unknown' : r.health.level]}`} title={r.health.reasons[0]?.message}>
+                    {/* i18n-dynamic: a sleeping disk has no temperature of now, and "unknown" is not a finding then */}
+                    {r.standby ? [r.health.level === 'warn' || r.health.level === 'critical' ? t(HEALTH_LABEL[r.health.level]) : '', t('asleep')].filter(Boolean).join(' · ') : `${t(HEALTH_LABEL[r.health.level])}${r.health.temp_c !== undefined ? ` · ${Math.round(r.health.temp_c)}°C` : ''}`}
                   </span>
                 )}
               </span>
-            </li>
+            </DiskArea>
           ))}
         </ul>
       )}

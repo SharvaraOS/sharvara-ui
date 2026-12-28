@@ -14,6 +14,7 @@ const KEYWORDS_NL: Record<string, string> = {
   '/': 'dashboard home cpu geheugen ram netwerkverkeer',
   '/storage/': 'opslag schijven pool smart sync scrub parity pariteit snapraid status quarantaine slapen spindown stand-by',
   '/storage/#schijven': 'disk schijf toevoegen verwijderen vervangen formatteren datadisk pariteitsdisk pool aanmaken mounten',
+  '/storage/#instellingen': 'schijf instellingen slaapstand spindown zelftest smart temperatuur serienummer',
   '/storage/#extra': 'extra pool aparte pool ssd raid1 raid0 docker vm opslag',
   '/storage/#cache': 'cache mover ssd schrijfcache verplaatsen nvme',
   '/storage/#onderhoud': 'integriteit onderhoud scrub schema nachtelijk sync controle bitrot',
@@ -54,6 +55,7 @@ const KEYWORDS_EN: Record<string, string> = {
   '/': 'dashboard home overview cpu memory ram network traffic',
   '/storage/': 'storage disks pool smart sync scrub parity snapraid status quarantine sleep spindown standby',
   '/storage/#schijven': 'disk add remove replace format data disk parity disk create pool mount',
+  '/storage/#instellingen': 'disk settings spin down sleep standby self-test smart temperature serial',
   '/storage/#extra': 'extra pool separate pool ssd raid1 raid0 docker vm storage',
   '/storage/#cache': 'cache mover ssd write cache move nvme',
   '/storage/#onderhoud': 'integrity maintenance scrub schedule nightly sync check bitrot',
@@ -93,6 +95,7 @@ const KEYWORDS_EN: Record<string, string> = {
 const STORAGE_TABS: { id: string; label: string; adminOnly: boolean }[] = [
   { id: '', label: L('Overview'), adminOnly: false },
   { id: 'schijven', label: L('Disks & array'), adminOnly: true },
+  { id: 'instellingen', label: L('Disk settings'), adminOnly: true },
   { id: 'extra', label: L('Extra pools'), adminOnly: true },
   { id: 'cache', label: L('Cache & Mover'), adminOnly: true },
   { id: 'onderhoud', label: L('Integrity & maintenance'), adminOnly: true },

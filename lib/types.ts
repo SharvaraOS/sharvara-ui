@@ -158,6 +158,15 @@ export interface DiskHealthReason {
   message: string;
   advice?: string;
 }
+/** One port of a SAS disk with the errors it counted on the connection. */
+export interface DiskLinkCounters {
+  speed?: string;
+  invalid_dwords: number;
+  disparity_errors: number;
+  sync_lost: number;
+  reset_problems: number;
+}
+
 export interface DiskHealth {
   level: DiskHealthLevel;
   available: boolean; // false = SMART gives no data (virtual disk, some USB bridges)
@@ -167,6 +176,7 @@ export interface DiskHealth {
   percentage_used?: number; // NVMe wear
   reasons: DiskHealthReason[];
   self_test?: DiskSelfTest; // absent = the disk has no self-test log
+  links?: DiskLinkCounters[];
 }
 
 export interface DiskTestResult {

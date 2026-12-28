@@ -3,6 +3,7 @@
 
 'use client';
 
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { ConfirmActionPanel } from '@/components/ConfirmActionPanel';
@@ -217,9 +218,9 @@ export function CacheMembers({ data, info, onUnit, onChanged }: { data: CacheSta
         </thead>
         <tbody>
           {members.map((m) => (
-            <tr key={m.serial || m.device} className="border-t border-slate-800/70">
+            <DiskArea as="tr" key={m.serial || m.device} device={m.present ? m.device : ''} className="border-t border-slate-800/70">
               <td className="py-1.5 pr-3 text-xs text-slate-300">
-                <span className="font-mono text-slate-200">{m.present ? m.device : '—'}</span> {[m.model, m.serial && `#${m.serial}`].filter(Boolean).join(' ')}
+                <span className="font-mono text-slate-200">{m.present ? <DiskLink device={m.device}>{m.device}</DiskLink> : '—'}</span> {[m.model, m.serial && `#${m.serial}`].filter(Boolean).join(' ')}
               </td>
               <td className="py-1.5 pr-3 text-slate-300">{formatBytes(m.size_bytes)}</td>
               <td className={`py-1.5 pr-3 text-xs ${m.present ? 'text-emerald-400' : 'text-red-400'}`}>{m.present ? t('present') : t('missing')}</td>
@@ -232,7 +233,7 @@ export function CacheMembers({ data, info, onUnit, onChanged }: { data: CacheSta
                   )}
                 </div>
               </td>
-            </tr>
+            </DiskArea>
           ))}
         </tbody>
       </table>

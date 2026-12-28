@@ -80,7 +80,7 @@ components/IsoUpload.tsx
 components/UserManagement.tsx
 components/AccessNetworks.tsx
 components/ApiKeys.tsx
-components/SpindownCard.tsx
+components/DiskPanel.tsx
 components/FolderPermissions.tsx
 components/CreatePoolCard.tsx
 components/SafetyThresholdsCard.tsx
@@ -153,3 +153,4 @@ components/VmGpu.tsx
 components/ImportDiskCard.tsx
 components/XfsNote.tsx
 components/AppSettings.tsx
+components/DiskSettings.tsx

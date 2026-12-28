@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { AlertTriangle, CheckCircle2, HardDrive, Thermometer, XCircle } from 'lucide-react';
-import { DiskSelfTest } from '@/components/DiskSelfTest';
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { L, locale, t } from '@/lib/i18n';
 import { DiskHealthLevel, DiskMemberHealth, DiskStatus } from '@/lib/types';
 
@@ -44,11 +44,13 @@ export function DiskCard({ disk }: { disk: DiskStatus }) {
   const multi = members.length > 1;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+    <DiskArea device={multi ? '' : (disk.devices?.[0] ?? disk.device)} name={multi ? undefined : disk.name} className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <HardDrive size={15} className="text-slate-500" />
-          <span className="font-mono text-sm text-slate-200">{disk.name}</span>
+          <span className="font-mono text-sm text-slate-200">
+            {multi ? disk.name : <DiskLink device={disk.devices?.[0] ?? disk.device} name={disk.name}>{disk.name}</DiskLink>}
+          </span>
         </div>
         <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-slate-400">
           {disk.fs_type || 'unknown'}
@@ -60,7 +62,7 @@ export function DiskCard({ disk }: { disk: DiskStatus }) {
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        {health ? (
+        {disk.standby && health?.level === 'unknown' ? null : health ? (
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${HEALTH_BADGE[health.level].classes}`}
             title={health.level === 'unknown' ? health.reasons[0]?.message : undefined}
@@ -75,7 +77,7 @@ export function DiskCard({ disk }: { disk: DiskStatus }) {
         )}
         {disk.standby && (
           <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400" title={`${t('Disk in standby; SMART is the last known state')}${disk.smart_at ? ` (${new Date(disk.smart_at).toLocaleTimeString(locale())})` : ''}. ${t('The disk was not woken for it.')}`}>
-            {t('In standby')}
+            {t('asleep')}
           </span>
         )}
         {!multi && health?.power_on_hours !== undefined && (
@@ -88,7 +90,7 @@ export function DiskCard({ disk }: { disk: DiskStatus }) {
             {t('{n}% worn', { n: health.percentage_used })}
           </span>
         )}
-        {!multi && temp !== null && (
+        {!multi && !disk.standby && temp !== null && (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
             <Thermometer size={11} />
             {temp}°C
@@ -107,7 +109,6 @@ export function DiskCard({ disk }: { disk: DiskStatus }) {
       </div>
 
       {!multi && <Findings reasons={findings} />}
-      {!multi && <DiskSelfTest device={disk.devices?.[0] ? `/dev/${disk.devices[0]}` : disk.device} health={health} />}
 
       {multi && (
         <div className="mt-3 space-y-3 border-t border-slate-800 pt-3">
@@ -116,7 +117,7 @@ export function DiskCard({ disk }: { disk: DiskStatus }) {
           ))}
         </div>
       )}
-    </div>
+    </DiskArea>
   );
 }
 
@@ -139,9 +140,11 @@ function MemberBlock({ member }: { member: DiskMemberHealth }) {
   const h = member.health;
   const findings = (h?.reasons ?? []).filter((r) => r.level === 'warn' || r.level === 'critical' || r.code === 'error_log_old');
   return (
-    <div>
+    <DiskArea device={member.device} className="rounded">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs text-slate-300">/dev/{member.device}</span>
+        <span className="font-mono text-xs text-slate-300">
+          <DiskLink device={member.device}>/dev/{member.device}</DiskLink>
+        </span>
         {h && (
           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${HEALTH_BADGE[h.level].classes}`}>
             {h.level === 'ok' && <CheckCircle2 size={11} />}
@@ -150,13 +153,13 @@ function MemberBlock({ member }: { member: DiskMemberHealth }) {
             {t(HEALTH_BADGE[h.level].label)}
           </span>
         )}
-        {member.standby && <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400">{t('In standby')}</span>}
+        {member.standby && <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400">{t('asleep')}</span>}
         {h?.power_on_hours !== undefined && (
           <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300" title={t('Hours in operation')}>
             {t('{n} days', { n: Math.round(h.power_on_hours / 24).toLocaleString(locale()) })}
           </span>
         )}
-        {h?.temp_c !== undefined && (
+        {!member.standby && h?.temp_c !== undefined && (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
             <Thermometer size={11} />
             {h.temp_c}°C
@@ -164,8 +167,7 @@ function MemberBlock({ member }: { member: DiskMemberHealth }) {
         )}
       </div>
       <Findings reasons={findings} />
-      <DiskSelfTest device={`/dev/${member.device}`} health={h} />
-    </div>
+    </DiskArea>
   );
 }
 

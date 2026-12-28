@@ -1,6 +1,7 @@
 // Copyright (c) 2026 techhack.nl
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { HardDrive } from 'lucide-react';
 import { formatBytes, formatPercent } from '@/lib/format';
 import { DiskRole, DiskStatus } from '@/lib/types';
@@ -31,13 +32,15 @@ export function DiskUsageCard({ disks }: { disks: DiskStatus[] }) {
           const used = d.used_bytes ?? 0;
           const pct = total > 0 ? (used / total) * 100 : 0;
           return (
-            <div key={d.name} className="text-sm">
+            <DiskArea key={d.name} device={d.devices && d.devices.length > 1 ? '' : (d.devices?.[0] ?? d.device)} name={d.devices && d.devices.length > 1 ? undefined : d.name} className="-mx-1 rounded px-1 text-sm">
               <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
                 <span>
-                  <span className="font-mono text-slate-200">{d.name}</span>
+                  <span className="font-mono text-slate-200">
+                    {d.devices && d.devices.length > 1 ? d.name : <DiskLink device={d.devices?.[0] ?? d.device} name={d.name}>{d.name}</DiskLink>}
+                  </span>
                   <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-slate-400">{/* i18n-dynamic: ROLE_LABEL holds L() keys */}
                   {t(ROLE_LABEL[d.role])}</span>
-                  {d.devices && d.devices.length > 0 && <span className="ml-2 font-mono text-[11px] text-slate-500">{d.devices.join(' + ')}</span>}
+                  {d.devices && d.devices.length > 0 && <span className="ml-2 font-mono text-[11px] text-slate-500">{d.devices.length > 1 ? d.devices.map((dev, i) => <span key={dev}>{i > 0 && ' + '}<DiskLink device={dev}>{dev}</DiskLink></span>) : d.devices[0]}</span>}
                 </span>
                 <span className="text-xs text-slate-400">
                   {total > 0 ? <><span className="font-medium text-slate-200">{formatPercent(pct, 0)}</span> · {t('{used} used · {free} free · {total}', { used: formatBytes(used), free: formatBytes(d.free_bytes ?? 0), total: formatBytes(total) })}</> : '—'}
@@ -46,7 +49,7 @@ export function DiskUsageCard({ disks }: { disks: DiskStatus[] }) {
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={t('{name} used', { name: d.name })}>
                 <div className={`h-full ${barColor(pct)}`} style={{ width: `${Math.min(pct, 100)}%` }} />
               </div>
-            </div>
+            </DiskArea>
           );
         })}
       </div>

@@ -3,6 +3,7 @@
 
 'use client';
 
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { useState } from 'react';
 import { Cpu, MemoryStick, ArrowDownToLine, ArrowUpFromLine, Database, Thermometer, WifiOff } from 'lucide-react';
 import { CoreBars } from '@/components/CoreBars';
@@ -295,17 +296,17 @@ export default function OverviewPage() {
           <div className="space-y-2">
             {ioRows.length === 0 && <p className="text-sm text-slate-500">{t('No data.')}</p>}
             {ioRows.map((disk) => (
-              <div key={disk.name} className="flex items-center justify-between text-sm">
+              <DiskArea key={disk.name} device={disk.name} name={roleOf.get(disk.name)?.label ?? disk.name} className="-mx-1 flex items-center justify-between rounded px-1 text-sm">
                 <span>
                   {roleOf.has(disk.name) ? (
                     <>
-                      <span className="font-mono text-slate-200">{roleOf.get(disk.name)!.label}</span>
+                      <span className="font-mono text-slate-200"><DiskLink device={disk.name} name={roleOf.get(disk.name)!.label}>{roleOf.get(disk.name)!.label}</DiskLink></span>
                       <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-slate-400">{/* i18n-dynamic: ROLE_LABEL holds L() keys */}
                       {t(ROLE_LABEL[roleOf.get(disk.name)!.role])}</span>
                       <span className="ml-2 font-mono text-[11px] text-slate-500">{disk.name}</span>
                     </>
                   ) : (
-                    <span className="font-mono text-slate-400">{disk.name}</span>
+                    <span className="font-mono text-slate-400"><DiskLink device={disk.name}>{disk.name}</DiskLink></span>
                   )}
                 </span>
                 <span className="text-slate-300">
@@ -313,7 +314,7 @@ export default function OverviewPage() {
                   <span className="mx-2 text-slate-700">·</span>
                   W: {formatBytesPerSec(disk.write_bytes_per_sec)}
                 </span>
-              </div>
+              </DiskArea>
             ))}
           </div>
           {(hiddenDisks > 0 || allDisks) && (

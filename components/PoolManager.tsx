@@ -3,8 +3,8 @@
 
 'use client';
 
+import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import Link from 'next/link';
-import { SpindownCard } from '@/components/SpindownCard';
 import { FormEvent, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, Database, HardDrive, Layers, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { ConfirmActionPanel } from '@/components/ConfirmActionPanel';
@@ -83,9 +83,9 @@ function SlotTable({ title, hint, slots, empty, onRemove, onReplace, cacheMember
                 const pct = s.total_bytes > 0 ? (s.used_bytes / s.total_bytes) * 100 : 0;
                 const disks = slotDisks(s, cacheMembers);
                 return (
-                  <tr key={s.name} className="border-t border-slate-800">
+                  <DiskArea as="tr" key={s.name} device={disks ? '' : s.device} name={disks || !s.device ? undefined : s.name} className="border-t border-slate-800">
                     <td className="py-2 pr-4 font-mono text-cyan-400">
-                      {s.name}
+                      {disks || !s.device ? s.name : <DiskLink device={s.device} name={s.name}>{s.name}</DiskLink>}
                       {s.fs === 'xfs' && <span className="ml-1.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">{'XFS'}</span>}
                       {disks && <span className="ml-1.5 rounded bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-300">{t('Mirror (RAID1)')}</span>}
                     </td>
@@ -93,7 +93,7 @@ function SlotTable({ title, hint, slots, empty, onRemove, onReplace, cacheMember
                       {disks ? (
                         disks.map((d) => (
                           <div key={d.serial}>
-                            {d.device || '—'}
+                            {d.device ? <DiskLink device={d.device}>{d.device}</DiskLink> : '—'}
                             {!d.present && <span className="ml-1.5 font-sans text-red-400">{t('missing')}</span>}
                           </div>
                         ))
@@ -158,7 +158,7 @@ function SlotTable({ title, hint, slots, empty, onRemove, onReplace, cacheMember
                         <Trash2 size={15} />
                       </button>
                     </td>
-                  </tr>
+                  </DiskArea>
                 );
               })}
             </tbody>
@@ -433,8 +433,8 @@ function IntegrityCard({ info }: { info: PoolInfoResponse }) {
             </thead>
             <tbody className="divide-y divide-slate-800/70 text-slate-300">
               {data.disks.map((d) => (
-                <tr key={d.slot}>
-                  <td className="py-1.5 pr-3 font-mono text-cyan-400">{d.slot}</td>
+                <DiskArea as="tr" key={d.slot} name={d.mounted ? d.slot : undefined}>
+                  <td className="py-1.5 pr-3 font-mono text-cyan-400">{d.mounted ? <DiskLink name={d.slot}>{d.slot}</DiskLink> : d.slot}</td>
                   <td className="py-1.5 pr-3">
                     {!d.mounted ? t('not mounted') : d.fs === 'xfs' ? t('XFS: nothing to scrub') : d.scrub.status === 'never' ? t('never yet') : `${d.scrub.started} (${d.scrub.status}${d.scrub.duration ? `, ${d.scrub.duration}` : ''})`}
                   </td>
@@ -467,7 +467,7 @@ function IntegrityCard({ info }: { info: PoolInfoResponse }) {
                       </button>
                     )}
                   </td>
-                </tr>
+                </DiskArea>
               ))}
             </tbody>
           </table>
@@ -673,7 +673,6 @@ export function PoolManager({ tab, setTab }: { tab: PoolTab; setTab: (tab: PoolT
                     </ul>
                   </details>
                 )}
-                <SpindownCard />
               </div>
             )}
 
