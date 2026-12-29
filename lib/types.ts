@@ -119,6 +119,18 @@ export interface MetricsHistory {
   series: Record<string, MetricsHistorySeries>;
 }
 
+// ── GET /api/v1/metrics/controllers ─────────────────────────────────────────
+
+export interface ControllerReadings {
+  installed: boolean; // the Controllers plugin
+  measuring: boolean;
+  limit: number; // °C
+  at: number; // unix seconds; 0 = no measurement
+  controllers: { number: number; name: string; temp: number | null; status: string; tool: string }[];
+  disks: { disk: string; temp: number }[];
+  error: string;
+}
+
 // ── GET /api/v1/storage/disks ───────────────────────────────────────────
 
 export type DiskRole = 'boot' | 'data' | 'parity' | 'cache' | 'pool';
@@ -2593,7 +2605,12 @@ export interface PluginUIOption {
 
 /** One part of a plugin page; which members are set depends on `type`. */
 export interface PluginUIItem {
-  type: 'status' | 'field' | 'action' | 'note' | 'link';
+  type: 'status' | 'field' | 'action' | 'note' | 'link' | 'table' | 'upload';
+  /** upload: the file name endings it takes and the largest file */
+  accept?: string[];
+  max_mib?: number;
+  /** table: the columns; each row in PluginStatusResponse.tables[key] holds them by key */
+  columns?: { key: string; label: PluginText }[];
   visible_if?: PluginUIVisibleIf;
   key?: string;
   id?: string;
@@ -2660,6 +2677,9 @@ export type PluginStatusValues = Record<string, string | number | boolean>;
 
 export interface PluginStatusResponse {
   status: PluginStatusValues;
+  tables?: Record<string, Record<string, string>[]>;
+  cut?: string[];
+  too_large?: boolean;
   updated: number;
   actions: PluginActionState[];
 }
@@ -2668,6 +2688,7 @@ export interface PluginPageData extends PluginPageEntry, PluginStatusResponse {
   ui: PluginUI;
   values: Record<string, string | number | boolean>;
   secret_set: Record<string, boolean>;
+  files?: Record<string, { name: string; size: number }[]>;
 }
 
 export interface PluginActionOutput {
@@ -2906,4 +2927,6 @@ export interface SpindownDisk {
   wait_minutes: number;
   asleep: boolean;
   wakes_24h: number;
+  unasked_24h: number;
+  left_alone?: boolean;
 }

@@ -149,6 +149,7 @@ import {
   SystemMetrics,
   HistoryRange,
   MetricsHistory,
+  ControllerReadings,
   TotpEnrollResponse,
   SnapshotListResponse,
   SnapshotConfig,
@@ -291,6 +292,10 @@ export function reconfirmPassword(password: string): Promise<void> {
 
 export function getSystemStatus(): Promise<SystemMetrics> {
   return request<SystemMetrics>('/system');
+}
+
+export function getControllerReadings(): Promise<ControllerReadings> {
+  return request<ControllerReadings>('/metrics/controllers');
 }
 
 export function getMetricsHistory(range: HistoryRange): Promise<MetricsHistory> {
@@ -925,10 +930,14 @@ export const abortISOUpload = (id: string) => request<unknown>(`/admin/vms/isos/
 
 /** Send one chunk with XMLHttpRequest, because fetch gives no upload progress. */
 export function putISOChunk(id: string, offset: number, blob: Blob, onProgress: (sent: number) => void, handle: { abort?: () => void }): Promise<{ offset: number }> {
+  return putChunk(`${API_BASE}/admin/vms/isos/${id}?offset=${offset}`, blob, onProgress, handle);
+}
+
+function putChunk(url: string, blob: Blob, onProgress: (sent: number) => void, handle: { abort?: () => void }): Promise<{ offset: number }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     handle.abort = () => xhr.abort();
-    xhr.open('PUT', `${API_BASE}/admin/vms/isos/${id}?offset=${offset}`);
+    xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.upload.onprogress = (e) => onProgress(e.loaded);
     xhr.onload = () => {
@@ -954,6 +963,23 @@ export function putISOChunk(id: string, offset: number, blob: Blob, onProgress: 
     xhr.send(blob);
   });
 }
+/** A file for a plugin: announce it, send it in chunks, finish. */
+export async function uploadPluginFile(plugin: string, item: string, file: File, onProgress: (sent: number) => void): Promise<void> {
+  const { upload } = await request<{ upload: string }>(`/admin/plugins/pages/${plugin}/files/${item}`, { method: 'POST', body: JSON.stringify({ name: file.name, size: file.size }) });
+  try {
+    for (let off = 0; off < file.size; ) {
+      const at = off;
+      off = (await putChunk(`${API_BASE}/admin/plugins/files/${upload}?offset=${at}`, file.slice(at, at + ISO_CHUNK_BYTES), (sent) => onProgress(at + sent), {})).offset;
+    }
+    await request<unknown>(`/admin/plugins/files/${upload}/finish`, { method: 'POST', body: '{}' });
+  } catch (e) {
+    await request<unknown>(`/admin/plugins/files/${upload}`, { method: 'DELETE' }).catch(() => undefined);
+    throw e;
+  }
+}
+export const deletePluginFile = (plugin: string, item: string, name: string) =>
+  request<unknown>(`/admin/plugins/pages/${plugin}/files/${item}/${encodeURIComponent(name)}`, { method: 'DELETE' });
+
 export function createVM(spec: VMSpec, dryRun: boolean, confirmToken?: string): Promise<Preview | VMCreateResponse> {
   return request<Preview | VMCreateResponse>('/admin/vms/create', {
     method: 'POST',
@@ -1060,10 +1086,10 @@ export const getPluginCatalog = () => request<PluginCatalog>('/admin/plugins/cat
 export const refreshPluginCatalog = () => request<PluginCatalog>('/admin/plugins/catalog/refresh', { method: 'POST', body: '{}' });
 export const fetchCatalogPlugin = (id: string, version: string) =>
   request<PluginCatalog>('/admin/plugins/catalog/fetch', { method: 'POST', body: JSON.stringify({ id, version }) });
-export function installPlugin(uploadId: string, dryRun: boolean, confirmToken?: string): Promise<Preview | PluginInstallResponse> {
+export function installPlugin(uploadId: string, dryRun: boolean, confirmToken?: string, rootName?: string): Promise<Preview | PluginInstallResponse> {
   return request<Preview | PluginInstallResponse>('/admin/plugins/install', {
     method: 'POST',
-    body: JSON.stringify({ upload_id: uploadId, dry_run: dryRun, confirm_token: confirmToken ?? '' }),
+    body: JSON.stringify({ upload_id: uploadId, dry_run: dryRun, confirm_token: confirmToken ?? '', root_name: rootName ?? '' }),
   });
 }
 export function removePlugin(id: string, deleteData: boolean, dryRun: boolean, confirmToken?: string): Promise<Preview | PluginRemoveResponse> {

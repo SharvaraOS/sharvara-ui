@@ -19,6 +19,7 @@ const CLASS_LINK: Record<string, { href: string; label: string }> = {
   cache_drain: { href: '/storage/#cache', label: L('Cache & Mover') },
   backup: { href: '/backups/rsync/', label: L('Rsync') },
   disk_health: { href: '/storage/', label: L('Storage') },
+  controller_health: { href: '/plugin/?id=controllers', label: L('Controllers') },
   pool_space: { href: '/storage/', label: L('Storage') },
   quota: { href: '/capacity/', label: L('Space & quota') },
   ups: { href: '/ups/', label: L('UPS') },

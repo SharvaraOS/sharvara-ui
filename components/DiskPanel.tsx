@@ -129,6 +129,12 @@ function Spindown({ disk, onChanged }: { disk: SpindownDisk; onChanged: () => vo
       </div>
       <p className="text-xs text-slate-500">{t('Sleep now stops the disk at once; your setting does not change.')}</p>
       {disk.wait_minutes > 0 && <p className="text-xs text-slate-500">{t('woken {count} times in 24 hours', { count: disk.wakes_24h })}</p>}
+      {disk.wait_minutes > 0 && disk.unasked_24h > 0 && (
+        <p className="text-xs text-slate-500">{t('{count} of those without any read or write', { count: disk.unasked_24h })}</p>
+      )}
+      {disk.wait_minutes > 0 && disk.left_alone && (
+        <p className="text-xs text-amber-300">{t('This disk keeps starting by itself. Sharvara leaves it turning for now, to spare it.')}</p>
+      )}
       {disk.wakes_24h >= TOO_MANY_WAKES && <p className="text-xs text-amber-300">{t('This disk wakes often, which wears it. Choose a longer time or Never.')}</p>}
       {msg && <p className="text-sm text-red-300">{msg}</p>}
     </div>

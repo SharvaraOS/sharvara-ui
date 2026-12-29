@@ -19,7 +19,9 @@ function onDisk(disks: DiskStatus[], dev: string) {
   const fs = disks.find((d) => (d.devices?.length ? d.devices.includes(dev) : wholeDisk(d.device) === dev));
   const member = fs?.members?.find((m) => m.device === dev);
   const health = member ? member.health : (fs?.devices?.length ?? 1) > 1 ? undefined : fs?.health;
-  return { fs, health };
+  // The same rule as the window: the spin down state where this disk can be stopped, else what the health check saw.
+  const standby = Boolean(member ? member.standby : fs?.standby);
+  return { fs, health, standby };
 }
 
 export function DiskSettings() {
@@ -32,8 +34,8 @@ export function DiskSettings() {
   const rows = spin.data.disks
     .map((disk: SpindownDisk) => {
       const dev = wholeDisk(disk.device);
-      const { fs, health } = onDisk(storage.data?.disks ?? [], dev);
-      return { disk, dev, health, name: fs?.name ?? dev };
+      const { fs, health, standby } = onDisk(storage.data?.disks ?? [], dev);
+      return { disk, dev, health, asleep: disk.reason ? standby : disk.asleep, name: fs?.name ?? dev };
     })
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
@@ -54,7 +56,7 @@ export function DiskSettings() {
             </tr>
           </thead>
           <tbody className="text-slate-300">
-            {rows.map(({ disk, dev, health, name }) => (
+            {rows.map(({ disk, dev, health, asleep, name }) => (
               <DiskArea as="tr" key={dev} device={dev} name={name} className="border-t border-slate-800">
                 <td className="py-2 pr-4 font-mono text-cyan-400">
                   <DiskLink device={dev} name={name}>
@@ -65,7 +67,7 @@ export function DiskSettings() {
                 <td className="py-2 pr-4 text-xs text-slate-400">{disk.model || '—'}</td>
                 <td className="py-2 pr-4">{formatBytes(disk.size)}</td>
                 <td className="py-2 pr-4 text-xs">
-                  {!disk.reason && disk.asleep ? (
+                  {asleep ? (
                     <span className="text-slate-400">{t('asleep')}</span>
                   ) : health && health.level !== 'unknown' ? (
                     <span className={LEVEL[health.level].classes}>

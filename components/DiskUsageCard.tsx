@@ -20,13 +20,13 @@ function barColor(pct: number): string {
 export function DiskUsageCard({ disks }: { disks: DiskStatus[] }) {
   const sorted = [...disks].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.name.localeCompare(b.name, undefined, { numeric: true }));
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+    <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-300">
         <HardDrive size={15} className="text-cyan-400" />
         {t('Disk space per disk')}
       </h2>
       {sorted.length === 0 && <p className="text-sm text-slate-500">{t('No disks found.')}</p>}
-      <div className="space-y-3">
+      <div className="-mx-1 max-h-[36rem] space-y-3 overflow-y-auto px-1">
         {sorted.map((d) => {
           const total = d.total_bytes ?? 0;
           const used = d.used_bytes ?? 0;

@@ -98,12 +98,15 @@ function condition(p: PluginEntry, page?: PluginPageEntry): { text: string; tone
   // i18n-dynamic
   if (p.signature !== 'verified') return { text: t(SIGNATURE[p.signature].label), tone: SIGNATURE[p.signature].tone };
   if (p.units.some((u) => u.active === 'failed')) return { text: t('A service failed'), tone: 'text-red-400' };
-  if (p.units.some((u) => u.active === 'active')) {
+  // Only buttons ("static": no unit is meant to keep running): not running is how it should be, so its own status line counts.
+  // A waiting timer counts too: its job runs now and then and is then not running.
+  const onDemand = p.units.length > 0 && p.units.every((u) => u.enabled === 'static' || (u.name.endsWith('.timer') && u.active === 'active'));
+  if (onDemand || p.units.some((u) => u.active === 'active')) {
     const s = page?.summary;
     if (s) return { text: `${pluginText(s.label)}: ${pluginText(s.text) || s.value}`, tone: s.tone ? SUMMARY_TONE[s.tone] : 'text-slate-300', updated: s.updated };
-    return { text: t('Running'), tone: 'text-emerald-400' };
+    if (!onDemand) return { text: t('Running'), tone: 'text-emerald-400' };
   }
-  if (p.units.length > 0) return { text: t('Not running'), tone: 'text-slate-400' };
+  if (p.units.length > 0 && !onDemand) return { text: t('Not running'), tone: 'text-slate-400' };
   return { text: t('Installed'), tone: 'text-slate-400' };
 }
 

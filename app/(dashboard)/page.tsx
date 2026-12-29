@@ -6,6 +6,7 @@
 import { DiskArea, DiskLink } from '@/components/DiskPanel';
 import { useState } from 'react';
 import { Cpu, MemoryStick, ArrowDownToLine, ArrowUpFromLine, Database, Thermometer, WifiOff } from 'lucide-react';
+import { ControllersCard } from '@/components/ControllersCard';
 import { CoreBars } from '@/components/CoreBars';
 import { DiskHealthCard } from '@/components/DiskHealthCard';
 import { DiskUsageCard } from '@/components/DiskUsageCard';
@@ -211,8 +212,9 @@ export default function OverviewPage() {
         </Tile>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-4" aria-label={t('CPU usage per thread')}>
+      {/* as many columns as there are panels: the Controllers one is only there with its plugin */}
+      <div className="grid grid-cols-1 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+        <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/50 p-4" aria-label={t('CPU usage per thread')}>
           <h2 className="mb-1 flex items-center gap-2 text-sm font-medium text-slate-300">
             <Cpu size={15} className="text-cyan-400" />
             {t('CPU usage per thread')}
@@ -237,7 +239,9 @@ export default function OverviewPage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-4" aria-label={t('CPU temperature')}>
+        <ControllersCard />
+
+        <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/50 p-4" aria-label={t('CPU temperature')}>
           <h2 className="mb-1 flex items-center gap-2 text-sm font-medium text-slate-300">
             <Thermometer size={15} className="text-cyan-400" />
             {t('CPU temperature')}
@@ -254,49 +258,18 @@ export default function OverviewPage() {
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {/* disk I/O between the two health cards; its list scrolls so that it does not stretch the row */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <StorageHealthCard data={storage} />
-        <DiskHealthCard disks={storage?.disks} />
-      </div>
-
-      <DiskUsageCard disks={storage?.disks ?? []} />
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-300">
-            <ArrowUpFromLine size={15} className="text-cyan-400" />
-            {t('Network interfaces')}
-          </h2>
-          <div className="space-y-2">
-            {ifaces.length === 0 && <p className="text-sm text-slate-500">{t('No data.')}</p>}
-            {ifaces.map((iface) => (
-              <div key={iface.name} className="flex items-center justify-between text-sm">
-                <span className="font-mono text-slate-400">{iface.name}</span>
-                <span className="text-slate-300">
-                  <ArrowDownToLine size={11} className="mr-1 inline text-cyan-400" />
-                  {formatBytesPerSec(iface.rx_bytes_per_sec)}
-                  <span className="mx-2 text-slate-700">·</span>
-                  <ArrowUpFromLine size={11} className="mr-1 inline text-blue-400" />
-                  {formatBytesPerSec(iface.tx_bytes_per_sec)}
-                </span>
-              </div>
-            ))}
-          </div>
-          {(hiddenIfaces > 0 || allIfaces) && (
-            <button className="mt-3 text-xs text-slate-500 hover:text-slate-300" onClick={() => setAllIfaces((v) => !v)}>
-              {allIfaces ? t('Hide virtual interfaces') : t('Show all interfaces ({n} virtual hidden)', { n: hiddenIfaces })}
-            </button>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+        <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-300">
             <Database size={15} className="text-cyan-400" />
             {t('Disk I/O')}
           </h2>
-          <div className="space-y-2">
+          <div className="-mx-1 max-h-[17rem] space-y-2 overflow-y-auto px-1">
             {ioRows.length === 0 && <p className="text-sm text-slate-500">{t('No data.')}</p>}
             {ioRows.map((disk) => (
-              <DiskArea key={disk.name} device={disk.name} name={roleOf.get(disk.name)?.label ?? disk.name} className="-mx-1 flex items-center justify-between rounded px-1 text-sm">
+              <DiskArea key={disk.name} device={disk.name} name={roleOf.get(disk.name)?.label ?? disk.name} className="-mx-1 flex flex-wrap items-center justify-between gap-x-3 rounded px-1 text-sm">
                 <span>
                   {roleOf.has(disk.name) ? (
                     <>
@@ -309,9 +282,9 @@ export default function OverviewPage() {
                     <span className="font-mono text-slate-400"><DiskLink device={disk.name}>{disk.name}</DiskLink></span>
                   )}
                 </span>
-                <span className="text-slate-300">
+                <span className="ml-auto text-xs tabular-nums text-slate-300">
                   R: {formatBytesPerSec(disk.read_bytes_per_sec)}
-                  <span className="mx-2 text-slate-700">·</span>
+                  <span className="mx-1 text-slate-700">·</span>
                   W: {formatBytesPerSec(disk.write_bytes_per_sec)}
                 </span>
               </DiskArea>
@@ -320,6 +293,37 @@ export default function OverviewPage() {
           {(hiddenDisks > 0 || allDisks) && (
             <button className="mt-3 text-xs text-slate-500 hover:text-slate-300" onClick={() => setAllDisks((v) => !v)}>
               {allDisks ? t('Show pool disks only') : t('Show all disks ({n} hidden)', { n: hiddenDisks })}
+            </button>
+          )}
+        </div>
+        <DiskHealthCard disks={storage?.disks} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <DiskUsageCard disks={storage?.disks ?? []} />
+        <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-300">
+            <ArrowUpFromLine size={15} className="text-cyan-400" />
+            {t('Network interfaces')}
+          </h2>
+          <div className="-mx-1 max-h-[36rem] space-y-2 overflow-y-auto px-1">
+            {ifaces.length === 0 && <p className="text-sm text-slate-500">{t('No data.')}</p>}
+            {ifaces.map((iface) => (
+              <div key={iface.name} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                <span className="font-mono text-slate-400">{iface.name}</span>
+                <span className="ml-auto text-slate-300">
+                  <ArrowDownToLine size={11} className="mr-1 inline text-cyan-400" />
+                  {formatBytesPerSec(iface.rx_bytes_per_sec)}
+                  <span className="mx-2 text-slate-700">·</span>
+                  <ArrowUpFromLine size={11} className="mr-1 inline text-blue-400" />
+                  {formatBytesPerSec(iface.tx_bytes_per_sec)}
+                </span>
+              </div>
+            ))}
+          </div>
+          {(hiddenIfaces > 0 || allIfaces) && (
+            <button className="mt-3 text-xs text-slate-500 hover:text-slate-300" onClick={() => setAllIfaces((v) => !v)}>
+              {allIfaces ? t('Hide virtual interfaces') : t('Show all interfaces ({n} virtual hidden)', { n: hiddenIfaces })}
             </button>
           )}
         </div>

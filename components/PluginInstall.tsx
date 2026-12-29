@@ -40,7 +40,9 @@ export function PluginInstall({ data, onChanged, onInstalled, adoptId }: { data:
   }, [reviewId]);
   const noKeys = data.trusted_keys.length === 0;
 
-  const flow = useConfirmAction<PluginInstallResponse>((dryRun, token) => api.installPlugin(review?.upload_id ?? '', dryRun, token));
+  // a plugin with full rights: its name has to be typed, agentd checks it
+  const [typed, setTyped] = useState('');
+  const flow = useConfirmAction<PluginInstallResponse>((dryRun, token) => api.installPlugin(review?.upload_id ?? '', dryRun, token, typed));
 
   // take over the package the catalog downloaded
   const adopted = useRef('');
@@ -79,6 +81,9 @@ export function PluginInstall({ data, onChanged, onInstalled, adoptId }: { data:
   }
 
   const m = review?.manifest;
+  const root = !!review?.rights.some((r) => r.capability === 'host.root');
+  const nameMissing = root && typed.trim() !== m?.name;
+  useEffect(() => setTyped(''), [reviewId]);
   const installing = flow.state.kind !== 'idle';
 
   if (!noKeys && !checking && !msg && !review) return null;
@@ -129,6 +134,21 @@ export function PluginInstall({ data, onChanged, onInstalled, adoptId }: { data:
             </div>
           )}
 
+          {root && (
+            <div className="mt-4 rounded-lg border border-red-700 bg-red-950/30 p-3 text-xs text-red-200">
+              <p className="flex items-start gap-2">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                <span>{t('This plugin can do everything on this NAS, including reading and deleting your files. The other permissions below do not limit that. Only install it if you trust it completely.')}</span>
+              </p>
+              {review.installable && flow.state.kind === 'idle' && (
+                <label className="mt-2 block">
+                  <span className="mb-1 block">{t('Type the name of the plugin to confirm: {name}', { name: m.name })}</span>
+                  <input className="w-full max-w-xs rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+                </label>
+              )}
+            </div>
+          )}
+
           {review.rights.some((r) => r.capability === 'network.admin') && (
             <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-900/50 bg-red-950/20 p-3 text-xs text-red-200">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
@@ -176,7 +196,7 @@ export function PluginInstall({ data, onChanged, onInstalled, adoptId }: { data:
           {flow.state.kind === 'idle' && (
             <div className="mt-4 flex items-center gap-3">
               {review.installable && (
-                <button className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-cyan-400" onClick={() => void flow.preview()}>
+                <button className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40" disabled={nameMissing} onClick={() => void flow.preview()}>
                   {review.action === 'update' ? t('Review and update') : t('Review and install')}
                 </button>
               )}

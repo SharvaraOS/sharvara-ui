@@ -61,6 +61,9 @@ export default function ReportingPage() {
   const [auto, setAuto] = useState(true);
   const [nicSel, setNicSel] = useState('');
   const [diskSel, setDiskSel] = useState('');
+  const [ctlSel, setCtlSel] = useState('');
+  const [ctlDiskSel, setCtlDiskSel] = useState('');
+  const { data: ctl } = usePolling(api.getControllerReadings, 60_000);
 
   // 10 s buckets need a fresh look every so often; the longer ranges change slowly. Off = only when asked.
   const interval = !auto ? 3_600_000 : range === '1h' ? 15_000 : 60_000;
@@ -72,6 +75,14 @@ export default function ReportingPage() {
   const disks = useMemo(() => names(current, 'disk_r'), [current]);
   const nic = nics.includes(nicSel) ? nicSel : nics[0] ?? '';
   const disk = disks.includes(diskSel) ? diskSel : disks[0] ?? '';
+
+  // the Controllers plugin: its graphs are only there while it is installed
+  const ctls = useMemo(() => names(current, 'ctl_temp'), [current]);
+  const ctlDisks = useMemo(() => names(current, 'ctl_disk'), [current]);
+  const ctlNr = ctls.includes(ctlSel) ? ctlSel : ctls[0] ?? '';
+  const ctlDisk = ctlDisks.includes(ctlDiskSel) ? ctlDiskSel : ctlDisks[0] ?? '';
+  const ctlName = (n: string) => ctl?.controllers.find((c) => String(c.number) === n)?.name || t('Controller {number}', { number: n });
+  const ctlEmpty = ctl?.measuring ? t('No data in this period yet.') : t('Measuring is off. Switch it on on the page of the plugin.');
 
   const since = current ? firstData(current) : null;
   const late = current && since !== null && since - current.start > current.step_seconds * 3;
@@ -219,8 +230,63 @@ export default function ReportingPage() {
               base={1024}
               empty={t('No disks found or no activity recorded yet.')}
             />
-            <p className="text-xs text-slate-500">{t('The temperature per disk is not in the history yet: that needs a SMART read-out, and that wakes sleeping disks.')}</p>
+            {!ctl?.installed && (
+              <p className="text-xs text-slate-500">{t('The temperature per disk is not in the history yet: that needs a SMART read-out, and that wakes sleeping disks.')}</p>
+            )}
           </div>
+
+          {ctl?.installed && (
+            <>
+              <div className="space-y-2">
+                {ctls.length > 1 && (
+                  <label className="flex items-center gap-2 text-xs text-slate-400">
+                    {t('Controller')}
+                    <select value={ctlNr} onChange={(e) => setCtlSel(e.target.value)} className={select}>
+                      {ctls.map((n) => (
+                        <option key={n} value={n}>
+                          {ctlName(n)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <LineChart
+                  {...common}
+                  title={t('Controller temperature')}
+                  subtitle={ctlNr ? ctlName(ctlNr) : undefined}
+                  series={compact([pick(current, `ctl_temp:${ctlNr}`, t('Temperature'), SERIES_COLORS[0])])}
+                  format={celsius}
+                  axisFormat={(v) => `${v.toFixed(0)}°`}
+                  empty={ctlEmpty}
+                />
+              </div>
+
+              <div className="space-y-2">
+                {ctlDisks.length > 1 && (
+                  <label className="flex items-center gap-2 text-xs text-slate-400">
+                    {t('Disk')}
+                    <select value={ctlDisk} onChange={(e) => setCtlDiskSel(e.target.value)} className={select}>
+                      {ctlDisks.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <LineChart
+                  {...common}
+                  title={ctlDisk ? t('Disk temperature {disk}', { disk: ctlDisk }) : t('Disk temperature')}
+                  subtitle={t('from the controller')}
+                  series={compact([pick(current, `ctl_disk:${ctlDisk}`, t('Temperature'), SERIES_COLORS[0])])}
+                  format={celsius}
+                  axisFormat={(v) => `${v.toFixed(0)}°`}
+                  empty={ctlEmpty}
+                />
+                <p className="text-xs text-slate-500">{t('Only disks behind the controller. SATA hard disks are not read out one by one, because those can be asleep.')}</p>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

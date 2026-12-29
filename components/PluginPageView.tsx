@@ -5,12 +5,13 @@
 
 // The page of a plugin. The plugin sends a DESCRIPTION, never HTML or script: this file draws it with the dashboard's own
 // parts, and every text of the plugin goes in as plain text (a React text node, never innerHTML). The parts are a closed list: status,
-// field, action, note and link. Secrets only ever go in; the page never receives one, only whether it is set.
+// field, action, note, link, table and upload. Secrets only ever go in; the page never receives one, only whether it is set.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, CircleDashed, ExternalLink, KeyRound, Loader2, Play, XCircle } from 'lucide-react';
 import * as api from '@/lib/api';
 import { ApiError } from '@/lib/api';
+import { formatBytes } from '@/lib/format';
 import { L, locale, t } from '@/lib/i18n';
 import type { PluginActionStateName, PluginPageData, PluginUIItem, PluginUISection } from '@/lib/types';
 import { Help } from '@/components/Help';
@@ -68,6 +69,8 @@ export function PluginPageView({ id }: { id: string }) {
   const [needPw, setNeedPw] = useState<(() => Promise<void>) | null>(null);
   const [pw, setPw] = useState('');
   const [confirming, setConfirming] = useState('');
+  // the upload that is running: which field, and how far
+  const [sending, setSending] = useState<{ item: string; percent: number } | null>(null);
   const [outputs, setOutputs] = useState<Record<string, string>>({});
   const saving = useRef(false);
   // which part of the page is open when it has more than two sections; kept in the address (#deel-2) so a reload lands on it again
@@ -118,7 +121,7 @@ export function PluginPageView({ id }: { id: string }) {
       if (document.hidden || saving.current) return;
       try {
         const s = await api.getPluginPageStatus(id);
-        if (!off) setPage((p) => (p ? { ...p, status: s.status, updated: s.updated, actions: s.actions } : p));
+        if (!off) setPage((p) => (p ? { ...p, status: s.status, tables: s.tables, cut: s.cut, too_large: s.too_large, updated: s.updated, actions: s.actions } : p));
       } catch {
         /* a missed refresh is not worth a message; the next one tries again */
       }
@@ -191,7 +194,7 @@ export function PluginPageView({ id }: { id: string }) {
       setNeedPw(null);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'password_reconfirmation_required') setNeedPw(() => f);
-      else setMsg({ ok: false, text: errText(e) });
+      else setMsg({ ok: false, text: e instanceof ApiError || !(e instanceof Error) ? errText(e) : e.message });
     } finally {
       setBusy(false);
       saving.current = false;
@@ -225,6 +228,28 @@ export function PluginPageView({ id }: { id: string }) {
     setPage((p) => (p ? { ...p, actions: p.actions.map((a) => (a.id === action ? { ...a, state: r.state } : a)) } : p));
   });
 
+  // only the list of files is taken from the new page: what is typed in the fields stays
+  const refreshFiles = async () => {
+    const p = await api.getPluginPage(id);
+    setPage((old) => (old ? { ...old, files: p.files } : old));
+  };
+  const upload = (item: string, maxMiB: number, files: File[]) => withPassword(async () => {
+    try {
+      for (const file of files) {
+        if (file.size > maxMiB * 1048576) throw new Error(t('{name} is larger than {count} MiB.', { name: file.name, count: maxMiB }));
+        setSending({ item, percent: 0 });
+        await api.uploadPluginFile(id, item, file, (sent) => setSending({ item, percent: Math.floor((sent / file.size) * 100) }));
+      }
+    } finally {
+      setSending(null);
+      await refreshFiles().catch(() => undefined);
+    }
+  });
+  const removeFile = (item: string, name: string) => withPassword(async () => {
+    await api.deletePluginFile(id, item, name);
+    await refreshFiles();
+  });
+
   // the parts of the page: the sections the plugin describes, plus the access part when the plugin makes an interface
   const accessPart = cur.ui.sections.length;
   const parts = accessPart + (zones.length > 0 ? 1 : 0);
@@ -234,7 +259,7 @@ export function PluginPageView({ id }: { id: string }) {
   const hasFields = (sec: PluginUISection) => sec.items.some((i) => i.type === 'field');
 
   const blocked = cur.revoked;
-  const hasStatus = cur.ui.sections.some((s) => s.items.some((i) => i.type === 'status'));
+  const hasStatus = cur.ui.sections.some((s) => s.items.some((i) => i.type === 'status' || i.type === 'table'));
 
   function renderItem(it: PluginUIItem, key: string) {
     if (!shows(it, draft, toggles)) return null;
@@ -255,6 +280,64 @@ export function PluginPageView({ id }: { id: string }) {
             ) : (
               <span className="text-slate-200">{text}</span>
             )}
+          </div>
+        );
+      }
+      case 'table': {
+        const rows = (it.key && cur.tables?.[it.key]) || [];
+        return (
+          <div key={key}>
+            <h4 className="mb-1 text-xs font-medium text-slate-400">{pick(it.label)}</h4>
+            {rows.length === 0 ? (
+              <p className="text-sm text-slate-500">—</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="text-xs text-slate-500">
+                      {(it.columns ?? []).map((c) => <th key={c.key} className="py-1 pr-4 font-normal">{pick(c.label)}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, ri) => (
+                      <tr key={ri} className="border-t border-slate-800/60">
+                        {(it.columns ?? []).map((c) => <td key={c.key} className="break-words py-1.5 pr-4 text-slate-200">{row[c.key] || '—'}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {it.key && cur.cut?.includes(it.key) && <p className="mt-1 text-xs text-amber-300">{t('Only the first {count} rows are shown.', { count: rows.length })}</p>}
+          </div>
+        );
+      }
+      case 'upload': {
+        const files = (it.id && cur.files?.[it.id]) || [];
+        const off = busy || blocked || cur.actions.some((a) => a.state === 'running');
+        return (
+          <div key={key}>
+            <p className="mb-1 text-xs text-slate-400">{pick(it.label)}</p>
+            {files.map((f) => (
+              <div key={f.name} className="flex flex-wrap items-center gap-3 py-1 text-sm">
+                <span className="break-all text-slate-200">{f.name}</span>
+                <span className="text-xs text-slate-500">{formatBytes(f.size, 1)}</span>
+                <button type="button" className={pluginBtn} disabled={off} onClick={() => void removeFile(it.id!, f.name)}>{t('Remove')}</button>
+              </div>
+            ))}
+            <label className={`${pluginBtn} mt-1 inline-block ${off ? 'pointer-events-none opacity-40' : 'cursor-pointer'}`}>
+              {t('Choose file')}
+              <input
+                type="file" className="hidden" multiple disabled={off} accept={(it.accept ?? []).join(',')}
+                onChange={(e) => {
+                  const chosen = Array.from(e.target.files ?? []);
+                  e.target.value = '';
+                  if (chosen.length > 0) void upload(it.id!, it.max_mib ?? 0, chosen);
+                }}
+              />
+            </label>
+            {sending && sending.item === it.id && <span className="ml-3 text-xs text-cyan-400">{sending.percent}%</span>}
+            {it.help && <p className="mt-1 text-xs text-slate-500">{pick(it.help)}</p>}
           </div>
         );
       }
@@ -417,6 +500,8 @@ export function PluginPageView({ id }: { id: string }) {
       <Help className="text-xs text-slate-500">
         {t('This page is described by the plugin and drawn by Sharvara. The plugin cannot run anything in the dashboard. Settings are checked before they are saved, and a secret is stored but never shown again.')}
       </Help>
+
+      {cur.too_large && <p className="text-xs text-amber-300">{t('The plugin reported more than can be shown.')}</p>}
 
       {/* A short page shows everything at once; from three sections on each gets a tab, so the page stays short. What you typed
           lives in this component, not in the tab, so switching tabs loses nothing. */}
